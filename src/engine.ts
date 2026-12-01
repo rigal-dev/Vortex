@@ -1150,7 +1150,25 @@ export class VortexEngine {
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.globalAlpha = a * 0.5;
-        ctx.fillText('initial heading', cx + sx * (R + 52), cy + sy * (R + 30));
+        // label sits at the viewport edge the guide points to, 1rem in from the edge
+        const L = g.cx - g.vw / 2 + 16;
+        const Rt = g.cx + g.vw / 2 - 16;
+        const chh = lerp(this.rect.h, this.rect.h / this.grid.rows, s);
+        const Tp = g.cy - chh / 2 + 16;
+        const Bt = g.cy + chh / 2 - 16;
+        let t = Infinity;
+        if (sx > 1e-6) t = Math.min(t, (Rt - cx) / sx);
+        else if (sx < -1e-6) t = Math.min(t, (L - cx) / sx);
+        if (sy > 1e-6) t = Math.min(t, (Bt - cy) / sy);
+        else if (sy < -1e-6) t = Math.min(t, (Tp - cy) / sy);
+        t = Math.max(0, t);
+        const lx = Math.min(Rt, Math.max(L, cx + sx * t));
+        const ly = Math.min(Bt, Math.max(Tp, cy + sy * t));
+        ctx.textAlign = lx >= Rt - 1 ? 'right' : lx <= L + 1 ? 'left' : 'center';
+        ctx.textBaseline = ly >= Bt - 1 ? 'bottom' : ly <= Tp + 1 ? 'top' : 'middle';
+        ctx.fillText('initial heading', lx, ly);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
         ctx.strokeStyle = '#94A3B8';
         ctx.fillStyle = '#CBD5E1';
       }
@@ -1190,12 +1208,17 @@ export class VortexEngine {
       ctx.arc(x0, y, 3, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = a * 0.7;
-      ctx.fillText('GENESIS', x0 - 4, y + 18);
-      // arrow + label sit at the far end of the dotted line
-      ctx.textAlign = 'right';
-      // narrow panels: drop the end label onto a second line so the two never collide
-      ctx.fillText('initial heading  →', x1, y + (x1 - x0 < 210 ? 31 : 18));
+      // labels sit at the left / right edges of the panel, 1rem in, level with the guide line
+      const edgeL = g.cx - g.vw / 2 + 16;
+      const edgeR = g.cx + g.vw / 2 - 16;
+      const narrow = g.vw < 230; // two labels would collide: stack the right one below
+      ctx.textBaseline = 'middle';
       ctx.textAlign = 'left';
+      ctx.fillText('GENESIS', edgeL, y);
+      ctx.textAlign = 'right';
+      ctx.fillText('initial heading  →', edgeR, y + (narrow ? 14 : 0));
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
     }
     ctx.restore();
   }
@@ -1287,22 +1310,26 @@ export class VortexEngine {
       ctx.lineTo(x, y1);
       ctx.stroke();
       ctx.setLineDash([]);
-      // genesis dot + label at the bottom; arrow + "end point" label at the top of the line
+      // dots stay on the line ends; the text sits at the bottom / top edge of the panel, 1rem in
       // (the end-point dot itself only shows in Fixed ends, where every track finishes there)
-      for (const [yy, label, dy, dotVis] of [
-        [y0, 'GENESIS', 18, 1],
-        [y1, 'end point', -12, fixed],
-      ] as const) {
-        ctx.globalAlpha = a * dotVis * 0.8;
-        ctx.beginPath();
-        ctx.arc(x, yy, 3, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = a * 0.7;
-        ctx.fillText(label, x, yy + dy);
-      }
-      // arrow on its own line above the "end point" label
+      ctx.globalAlpha = a * 0.8;
+      ctx.beginPath();
+      ctx.arc(x, y0, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = a * fixed * 0.8;
+      ctx.beginPath();
+      ctx.arc(x, y1, 3, 0, Math.PI * 2);
+      ctx.fill();
+      const chh = lerp(this.rect.h, this.rect.h / this.grid.rows, s);
+      const top = g.cy - chh / 2 + 16;
+      const bottom = g.cy + chh / 2 - 16 - s * 14; // clear of the split panel label
       ctx.globalAlpha = a * 0.7;
-      ctx.fillText('↑', x, y1 - 26);
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('GENESIS', x, bottom);
+      ctx.textBaseline = 'top';
+      ctx.fillText('↑', x, top);
+      ctx.fillText('end point', x, top + 14);
+      ctx.textBaseline = 'alphabetic';
     }
     ctx.restore();
   }
