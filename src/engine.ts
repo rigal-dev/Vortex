@@ -1150,25 +1150,15 @@ export class VortexEngine {
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.globalAlpha = a * 0.5;
-        // label sits at the viewport edge the guide points to, 1rem in from the edge
-        const L = g.cx - g.vw / 2 + 16;
-        const Rt = g.cx + g.vw / 2 - 16;
-        const chh = lerp(this.rect.h, this.rect.h / this.grid.rows, s);
-        const Tp = g.cy - chh / 2 + 16;
-        const Bt = g.cy + chh / 2 - 16;
-        let t = Infinity;
-        if (sx > 1e-6) t = Math.min(t, (Rt - cx) / sx);
-        else if (sx < -1e-6) t = Math.min(t, (L - cx) / sx);
-        if (sy > 1e-6) t = Math.min(t, (Bt - cy) / sy);
-        else if (sy < -1e-6) t = Math.min(t, (Tp - cy) / sy);
-        t = Math.max(0, t);
-        const lx = Math.min(Rt, Math.max(L, cx + sx * t));
-        const ly = Math.min(Bt, Math.max(Tp, cy + sy * t));
-        ctx.textAlign = lx >= Rt - 1 ? 'right' : lx <= L + 1 ? 'left' : 'center';
-        ctx.textBaseline = ly >= Bt - 1 ? 'bottom' : ly <= Tp + 1 ? 'top' : 'middle';
-        ctx.fillText('initial heading', lx, ly);
+        // label orbits the ring on one continuous track. Its centre is pushed out along the guide
+        // by the box's own half-extent in that direction, so the nearest edge of the text stays
+        // a constant gap beyond the year labels at every angle (no anchor switching, no jumps).
+        const tw = ctx.measureText('initial heading').width;
+        const reach = Math.abs(sx) * (tw / 2) + Math.abs(sy) * 6;
+        const orbit = R + 34 + reach;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
+        ctx.fillText('initial heading', cx + sx * orbit, cy + sy * orbit);
         ctx.strokeStyle = '#94A3B8';
         ctx.fillStyle = '#CBD5E1';
       }
